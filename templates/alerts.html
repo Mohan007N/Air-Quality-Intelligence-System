@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alert Management | Air Quality Intelligence System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/alerts.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-wind"></i>
+                </div>
+                <h1>Air<span>Intel</span></h1>
+                <span class="badge">TGPCB</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="{{ url_for('index') }}" class="nav-link"><i class="fas fa-home"></i> Home</a>
+                <a href="{{ url_for('dashboard') }}" class="nav-link"><i class="fas fa-chart-line"></i> Dashboard</a>
+                <a href="{{ url_for('alerts_page') }}" class="nav-link active"><i class="fas fa-bell"></i> Alerts</a>
+                <a href="{{ url_for('sensors_page') }}" class="nav-link"><i class="fas fa-microchip"></i> Sensors</a>
+                <a href="#" class="nav-link"><i class="fas fa-cog"></i> Settings</a>
+            </div>
+            
+            <div class="nav-actions">
+                <button class="btn-report" id="newAlertBtn">
+                    <i class="fas fa-plus-circle"></i> New Alert
+                </button>
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=TGPCB+Officer&background=4CAF50&color=fff" alt="User">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-title">
+                <h1><i class="fas fa-bell"></i> Alert Management System</h1>
+                <p>Monitor and manage pollution alerts in real-time</p>
+            </div>
+            <div class="header-stats">
+                <div class="stat-card">
+                    <div class="stat-icon active-alerts">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="activeAlertsCount">12</h3>
+                        <p>Active Alerts</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon pending">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="pendingAlertsCount">8</h3>
+                        <p>Pending Response</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon resolved">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3 id="resolvedAlertsCount">42</h3>
+                        <p>Resolved</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Filters -->
+        <div class="alert-filters">
+            <div class="filter-group">
+                <label>Severity:</label>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-severity="all">All</button>
+                    <button class="filter-btn" data-severity="critical">Critical</button>
+                    <button class="filter-btn" data-severity="high">High</button>
+                    <button class="filter-btn" data-severity="medium">Medium</button>
+                    <button class="filter-btn" data-severity="low">Low</button>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <label>Status:</label>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-status="all">All</button>
+                    <button class="filter-btn" data-status="active">Active</button>
+                    <button class="filter-btn" data-status="pending">Pending</button>
+                    <button class="filter-btn" data-status="resolved">Resolved</button>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <label>Time Range:</label>
+                <select class="time-select" id="timeRange">
+                    <option value="24h">Last 24 Hours</option>
+                    <option value="7d" selected>Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="all">All Time</option>
+                </select>
+            </div>
+            
+            <div class="filter-actions">
+                <button class="btn-export" id="exportAlerts">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button class="btn-refresh" id="refreshAlerts">
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Alert Table -->
+        <div class="alert-table-container">
+            <div class="table-header">
+                <h3><i class="fas fa-list"></i> Alert Log</h3>
+                <div class="table-controls">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="alertSearch" placeholder="Search alerts...">
+                    </div>
+                    <select class="sort-select" id="sortAlerts">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="severity">Severity</option>
+                        <option value="location">Location</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="alert-table" id="alertsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Severity</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>AQI</th>
+                            <th>Reported By</th>
+                            <th>Timestamp</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertsTableBody">
+                        <!-- Alerts will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="table-footer">
+                <div class="pagination">
+                    <button class="page-btn" id="prevPage"><i class="fas fa-chevron-left"></i></button>
+                    <span class="page-info">Page <span id="currentPage">1</span> of <span id="totalPages">5</span></span>
+                    <button class="page-btn" id="nextPage"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="items-per-page">
+                    <label>Items per page:</label>
+                    <select id="itemsPerPage">
+                        <option value="10">10</option>
+                        <option value="25" selected>25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Analytics -->
+        <div class="analytics-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Alert Distribution by Severity</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="severityChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-bar"></i> Alerts by Type</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-line"></i> Daily Alert Trend</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response Teams -->
+        <div class="card response-teams">
+            <div class="card-header">
+                <h3><i class="fas fa-users"></i> Response Teams</h3>
+                <button class="btn-primary" id="assignTeamBtn">
+                    <i class="fas fa-user-plus"></i> Assign Team
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="teams-grid" id="teamsGrid">
+                    <!-- Teams will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Alert Modal -->
+    <div class="modal" id="newAlertModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Create New Alert</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="createAlertForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Alert Type *</label>
+                            <select id="alertType" required>
+                                <option value="">Select Type</option>
+                                <option value="threshold_exceeded">Threshold Exceeded</option>
+                                <option value="sensor_failure">Sensor Failure</option>
+                                <option value="citizen_report">Citizen Report</option>
+                                <option value="industrial_emission">Industrial Emission</option>
+                                <option value="traffic_congestion">Traffic Congestion</option>
+                                <option value="construction_dust">Construction Dust</option>
+                                <option value="waste_burning">Waste Burning</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Severity Level *</label>
+                            <div class="severity-selector">
+                                <div class="severity-option" data-level="critical">
+                                    <div class="severity-indicator critical"></div>
+                                    <span>Critical</span>
+                                </div>
+                                <div class="severity-option" data-level="high">
+                                    <div class="severity-indicator high"></div>
+                                    <span>High</span>
+                                </div>
+                                <div class="severity-option active" data-level="medium">
+                                    <div class="severity-indicator medium"></div>
+                                    <span>Medium</span>
+                                </div>
+                                <div class="severity-option" data-level="low">
+                                    <div class="severity-indicator low"></div>
+                                    <span>Low</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Location *</label>
+                            <div class="location-selector">
+                                <input type="text" id="alertLocation" placeholder="Enter location" required>
+                                <button type="button" class="btn-location" id="pickLocation">
+                                    <i class="fas fa-map-marker-alt"></i> Pick on Map
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Associated Sensor</label>
+                            <select id="alertSensor">
+                                <option value="">None</option>
+                                <option value="1">Hitech City Sensor</option>
+                                <option value="2">Gachibowli Sensor</option>
+                                <option value="3">Madhapur Sensor</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="alertDescription" rows="4" placeholder="Describe the alert in detail..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <div class="priority-slider">
+                            <input type="range" id="alertPriority" min="1" max="10" value="5">
+                            <div class="priority-labels">
+                                <span>Low</span>
+                                <span>Medium</span>
+                                <span>High</span>
+                            </div>
+                            <div class="priority-value">Priority: <span id="priorityValue">5</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Assign To Team</label>
+                        <select id="assignTeam">
+                            <option value="">Select Team</option>
+                            <option value="team1">Rapid Response Team 1</option>
+                            <option value="team2">Industrial Compliance Team</option>
+                            <option value="team3">Traffic Management Team</option>
+                            <option value="team4">Construction Monitoring Team</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="saveDraft">Save Draft</button>
+                        <button type="submit" class="btn-primary">Create Alert</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Details Modal -->
+    <div class="modal" id="alertDetailsModal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="alertDetailsTitle"></h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="alert-details" id="alertDetailsContent">
+                    <!-- Alert details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+</body>
+</html>

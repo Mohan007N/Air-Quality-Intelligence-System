@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Analytics | Air Quality Intelligence System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-wind"></i>
+                </div>
+                <h1>Air<span>Intel</span></h1>
+                <span class="badge">TGPCB</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="{{ url_for('index') }}" class="nav-link"><i class="fas fa-home"></i> Home</a>
+                <a href="{{ url_for('dashboard') }}" class="nav-link active"><i class="fas fa-chart-line"></i> Analytics</a>
+                <a href="{{ url_for('alerts_page') }}" class="nav-link"><i class="fas fa-bell"></i> Alerts</a>
+                <a href="{{ url_for('sensors_page') }}" class="nav-link"><i class="fas fa-microchip"></i> Sensors</a>
+                <a href="#" class="nav-link"><i class="fas fa-map-marked-alt"></i> Heatmaps</a>
+            </div>
+            
+            <div class="nav-actions">
+                <div class="date-selector">
+                    <i class="fas fa-calendar-alt"></i>
+                    <input type="date" id="datePicker" value="{{ today }}">
+                </div>
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=TGPCB+Analyst&background=2196F3&color=fff" alt="User">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="fas fa-chart-network"></i> Advanced Analytics Dashboard</h1>
+                <p>Comprehensive analysis of air quality data across Telangana</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-export">
+                    <i class="fas fa-file-export"></i> Export Report
+                </button>
+                <button class="btn-share">
+                    <i class="fas fa-share-alt"></i> Share
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="quick-stats-grid">
+            <div class="stat-card primary-gradient">
+                <div class="stat-icon">
+                    <i class="fas fa-city"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>Hyderabad</h3>
+                    <div class="stat-value">AQI: <span class="value">85</span></div>
+                    <div class="stat-trend up">
+                        <i class="fas fa-arrow-up"></i> 5.2% from yesterday
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card warning-gradient">
+                <div class="stat-icon">
+                    <i class="fas fa-industry"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>Industrial Zones</h3>
+                    <div class="stat-value">Avg AQI: <span class="value">112</span></div>
+                    <div class="stat-trend down">
+                        <i class="fas fa-arrow-down"></i> 3.1% improvement
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card success-gradient">
+                <div class="stat-icon">
+                    <i class="fas fa-tree"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>Green Zones</h3>
+                    <div class="stat-value">Avg AQI: <span class="value">48</span></div>
+                    <div class="stat-trend stable">
+                        <i class="fas fa-minus"></i> Stable
+                    </div>
+                </div>
+            </div>
+            
+            <div class="stat-card danger-gradient">
+                <div class="stat-icon">
+                    <i class="fas fa-road"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>Traffic Corridors</h3>
+                    <div class="stat-value">Avg AQI: <span class="value">128</span></div>
+                    <div class="stat-trend up">
+                        <i class="fas fa-arrow-up"></i> 8.7% increase
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Analytics Grid -->
+        <div class="analytics-grid">
+            <!-- AQI Trend Chart -->
+            <div class="card chart-card full-width">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-line"></i> AQI Trend Analysis (Last 30 Days)</h3>
+                    <div class="chart-controls">
+                        <select class="chart-select" id="trendCity">
+                            <option value="all">All Cities</option>
+                            <option value="hyderabad">Hyderabad</option>
+                            <option value="secunderabad">Secunderabad</option>
+                            <option value="warangal">Warangal</option>
+                        </select>
+                        <button class="btn-chart" id="trendToggle">
+                            <i class="fas fa-exchange-alt"></i> Compare
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Pollutant Distribution -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-pie"></i> Pollutant Distribution</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="pollutantChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Heatmap Preview -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-map"></i> Pollution Hotspots</h3>
+                </div>
+                <div class="card-body">
+                    <div class="heatmap-preview" id="heatmapPreview">
+                        <!-- Heatmap will be rendered here -->
+                    </div>
+                    <div class="heatmap-legend">
+                        <div class="legend-item">
+                            <span class="legend-color low"></span>
+                            <span>Low (0-50)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color moderate"></span>
+                            <span>Moderate (51-100)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color high"></span>
+                            <span>High (101-150)</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color very-high"></span>
+                            <span>Very High (151+)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Source Analysis -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-industry"></i> Pollution Sources</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="sourceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Time Series Analysis -->
+            <div class="card chart-card full-width">
+                <div class="card-header">
+                    <h3><i class="fas fa-clock"></i> Time Series Analysis</h3>
+                    <div class="time-range">
+                        <button class="time-btn active" data-range="24h">24H</button>
+                        <button class="time-btn" data-range="7d">7D</button>
+                        <button class="time-btn" data-range="30d">30D</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="timeSeriesChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Correlation Matrix -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-project-diagram"></i> Correlation Matrix</h3>
+                </div>
+                <div class="card-body">
+                    <div class="correlation-matrix" id="correlationMatrix">
+                        <!-- Matrix will be generated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predictive Analysis -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-crystal-ball"></i> Predictive Analysis</h3>
+                </div>
+                <div class="card-body">
+                    <div class="prediction-container">
+                        <div class="prediction-card">
+                            <h4>Next 24 Hours</h4>
+                            <div class="prediction-value">
+                                <span class="value">92</span>
+                                <span class="label">Predicted AQI</span>
+                            </div>
+                            <div class="prediction-trend up">
+                                <i class="fas fa-arrow-up"></i> Expected increase
+                            </div>
+                        </div>
+                        <div class="prediction-card">
+                            <h4>Next 7 Days</h4>
+                            <div class="prediction-value">
+                                <span class="value">85</span>
+                                <span class="label">Average AQI</span>
+                            </div>
+                            <div class="prediction-trend stable">
+                                <i class="fas fa-minus"></i> Stable trend
+                            </div>
+                        </div>
+                    </div>
+                    <div class="prediction-factors">
+                        <h5>Influencing Factors:</h5>
+                        <ul>
+                            <li><i class="fas fa-car"></i> Traffic: High</li>
+                            <li><i class="fas fa-cloud"></i> Weather: Clear</li>
+                            <li><i class="fas fa-wind"></i> Wind Speed: 12 km/h</li>
+                            <li><i class="fas fa-temperature-high"></i> Temperature: 32°C</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Tables -->
+        <div class="data-tables">
+            <div class="card table-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-table"></i> Zone-wise AQI Data</h3>
+                    <input type="text" class="table-search" placeholder="Search zones...">
+                </div>
+                <div class="card-body">
+                    <table class="data-table" id="zoneTable">
+                        <thead>
+                            <tr>
+                                <th>Zone</th>
+                                <th>Current AQI</th>
+                                <th>PM2.5</th>
+                                <th>PM10</th>
+                                <th>NO₂</th>
+                                <th>CO</th>
+                                <th>Status</th>
+                                <th>Trend</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zoneTableBody">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card table-card">
+                <div class="card-header">
+                    <h3><i class="fas fa-chart-bar"></i> Performance Metrics</h3>
+                    <select class="metric-select" id="metricPeriod">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h4>Compliance Rate</h4>
+                                <div class="metric-value">94.2%</div>
+                                <div class="metric-change up">+2.1%</div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h4>Response Time</h4>
+                                <div class="metric-value">42 min</div>
+                                <div class="metric-change down">-8 min</div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h4>Issue Resolution</h4>
+                                <div class="metric-value">88.5%</div>
+                                <div class="metric-change up">+3.4%</div>
+                            </div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h4>Citizen Reports</h4>
+                                <div class="metric-value">156</div>
+                                <div class="metric-change up">+24%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Section -->
+        <div class="export-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-download"></i> Data Export</h3>
+                </div>
+                <div class="card-body">
+                    <div class="export-options">
+                        <div class="export-option">
+                            <i class="fas fa-file-csv"></i>
+                            <h4>CSV Export</h4>
+                            <p>Raw sensor data in CSV format</p>
+                            <button class="btn-export-option" data-format="csv">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                        </div>
+                        <div class="export-option">
+                            <i class="fas fa-file-pdf"></i>
+                            <h4>PDF Report</h4>
+                            <p>Comprehensive analytics report</p>
+                            <button class="btn-export-option" data-format="pdf">
+                                <i class="fas fa-download"></i> Generate
+                            </button>
+                        </div>
+                        <div class="export-option">
+                            <i class="fas fa-file-excel"></i>
+                            <h4>Excel Report</h4>
+                            <p>Formatted data with charts</p>
+                            <button class="btn-export-option" data-format="excel">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                        </div>
+                        <div class="export-option">
+                            <i class="fas fa-chart-line"></i>
+                            <h4>API Access</h4>
+                            <p>Real-time data via API</p>
+                            <button class="btn-export-option" data-format="api">
+                                <i class="fas fa-code"></i> Get API Key
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@2.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+</body>
+</html>

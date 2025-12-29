@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Intelligence System | TGPCB</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-wind"></i>
+                </div>
+                <h1>Air<span>Intel</span></h1>
+                <span class="badge">TGPCB</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="/" class="nav-link active"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#map-view" class="nav-link"><i class="fas fa-map-marked-alt"></i> Live Map</a>
+                <a href="#analytics" class="nav-link"><i class="fas fa-chart-line"></i> Analytics</a>
+                <a href="#alerts" class="nav-link"><i class="fas fa-bell"></i> Alerts</a>
+                <a href="#sensors" class="nav-link"><i class="fas fa-microchip"></i> Sensors</a>
+            </div>
+            
+            <div class="nav-actions">
+                <button class="btn-report" id="reportBtn">
+                    <i class="fas fa-exclamation-triangle"></i> Report Issue
+                </button>
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=TGPCB+User&background=4CAF50&color=fff" alt="User">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header Stats -->
+        <div class="header-stats">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="activeSensors">8</h3>
+                    <p>Active Sensors</p>
+                </div>
+            </div>
+            
+            <div class="stat-card warning">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="activeAlerts">2</h3>
+                    <p>Active Alerts</p>
+                </div>
+            </div>
+            
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-leaf"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="avgAQI">85</h3>
+                    <p>Average AQI</p>
+                </div>
+            </div>
+            
+            <div class="stat-card info">
+                <div class="stat-icon">
+                    <i class="fas fa-cloud-sun"></i>
+                </div>
+                <div class="stat-info">
+                    <h3>32°C</h3>
+                    <p>Current Temp</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Column -->
+            <div class="left-column">
+                <!-- Map Container -->
+                <div class="card map-card" id="map-view">
+                    <div class="card-header">
+                        <h2><i class="fas fa-map-marked-alt"></i> Live Air Quality Map</h2>
+                        <div class="map-controls">
+                            <button class="btn-control active" data-layer="heatmap">
+                                <i class="fas fa-fire"></i> Heatmap
+                            </button>
+                            <button class="btn-control" data-layer="sensors">
+                                <i class="fas fa-sensor"></i> Sensors
+                            </button>
+                            <button class="btn-control" data-layer="sources">
+                                <i class="fas fa-industry"></i> Sources
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="map"></div>
+                    </div>
+                </div>
+
+                <!-- Pollution Sources -->
+                <div class="card sources-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-industry"></i> Pollution Sources</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="sources-list" id="sourcesList">
+                            <!-- Sources will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="right-column">
+                <!-- AQI Gauge -->
+                <div class="card gauge-card">
+                    <div class="card-header">
+                        <h2><i class="fas fa-tachometer-alt"></i> City AQI Index</h2>
+                        <div class="aqi-status" id="aqiStatus">
+                            <span class="status-badge moderate">Moderate</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="gauge-container">
+                            <div class="gauge">
+                                <div class="gauge-background">
+                                    <div class="gauge-color good"></div>
+                                    <div class="gauge-color moderate"></div>
+                                    <div class="gauge-color unhealthy"></div>
+                                    <div class="gauge-color very-unhealthy"></div>
+                                    <div class="gauge-color hazardous"></div>
+                                </div>
+                                <div class="gauge-needle" id="gaugeNeedle"></div>
+                                <div class="gauge-center"></div>
+                            </div>
+                            <div class="gauge-value" id="currentAQI">85</div>
+                            <div class="gauge-label">AQI Index</div>
+                        </div>
+                        
+                        <div class="aqi-breakdown">
+                            <div class="pollutant">
+                                <span class="pollutant-name">PM2.5</span>
+                                <div class="pollutant-bar">
+                                    <div class="pollutant-level" style="width: 65%"></div>
+                                </div>
+                                <span class="pollutant-value">42 µg/m³</span>
+                            </div>
+                            <div class="pollutant">
+                                <span class="pollutant-name">PM10</span>
+                                <div class="pollutant-bar">
+                                    <div class="pollutant-level" style="width: 55%"></div>
+                                </div>
+                                <span class="pollutant-value">78 µg/m³</span>
+                            </div>
+                            <div class="pollutant">
+                                <span class="pollutant-name">NO₂</span>
+                                <div class="pollutant-bar">
+                                    <div class="pollutant-level" style="width: 40%"></div>
+                                </div>
+                                <span class="pollutant-value">28 µg/m³</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Alerts -->
+                <div class="card alerts-card" id="alerts">
+                    <div class="card-header">
+                        <h2><i class="fas fa-bell"></i> Live Alerts</h2>
+                        <span class="badge-alert" id="alertCount">2</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="alerts-list" id="alertsList">
+                            <!-- Alerts will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sensor List -->
+                <div class="card sensors-card" id="sensors">
+                    <div class="card-header">
+                        <h2><i class="fas fa-microchip"></i> Sensor Network</h2>
+                        <button class="btn-refresh" id="refreshSensors">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="sensors-list" id="sensorsList">
+                            <!-- Sensors will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Section -->
+        <div class="analytics-section" id="analytics">
+            <div class="card">
+                <div class="card-header">
+                    <h2><i class="fas fa-chart-line"></i> AQI Trends (Last 24 Hours)</h2>
+                    <select id="sensorSelect" class="sensor-select">
+                        <option value="1">Hitech City</option>
+                        <option value="2">Gachibowli</option>
+                        <option value="3">Madhapur</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <canvas id="aqiChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-content">
+                <div class="footer-logo">
+                    <i class="fas fa-wind"></i>
+                    <h3>Air Quality Intelligence System</h3>
+                    <p>Telangana State Pollution Control Board</p>
+                </div>
+                <div class="footer-info">
+                    <p><i class="fas fa-clock"></i> Last Updated: <span id="lastUpdate">--:--:--</span></p>
+                    <p><i class="fas fa-database"></i> Data Source: Live Sensor Network & Satellite Imagery</p>
+                </div>
+                <div class="footer-links">
+                    <a href="#"><i class="fas fa-file-alt"></i> API Documentation</a>
+                    <a href="#"><i class="fas fa-download"></i> Download Report</a>
+                    <a href="#"><i class="fas fa-question-circle"></i> Help</a>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2024 TGPCB Air Quality Monitoring System. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Report Modal -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Report Pollution Incident</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm">
+                    <div class="form-group">
+                        <label>Incident Type</label>
+                        <select id="incidentType" required>
+                            <option value="">Select Type</option>
+                            <option value="construction">Construction Dust</option>
+                            <option value="traffic">Traffic Congestion</option>
+                            <option value="industrial">Industrial Emission</option>
+                            <option value="waste">Waste Burning</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Location</label>
+                        <input type="text" id="location" placeholder="Enter location or drag on map" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="description" rows="3" placeholder="Describe the pollution incident..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Severity</label>
+                        <div class="severity-buttons">
+                            <button type="button" class="severity-btn low" data-severity="low">Low</button>
+                            <button type="button" class="severity-btn medium active" data-severity="medium">Medium</button>
+                            <button type="button" class="severity-btn high" data-severity="high">High</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-submit">
+                        <i class="fas fa-paper-plane"></i> Send Alert to TGPCB
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/map.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
